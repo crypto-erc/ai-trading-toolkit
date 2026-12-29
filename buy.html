@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Buy — AI Trading Research Toolkit 2026 (USDC on Base)</title>
+<style>body{font-family:system-ui,-apple-system,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;color:#141821;background:#fafbfc;line-height:1.6}
+h1{font-size:1.8rem}.card{background:#fff;border:1px solid #d8dee4;border-radius:12px;padding:24px;margin:18px 0}
+code,.addr{background:#f0f3f6;padding:4px 8px;border-radius:6px;word-break:break-all;font-family:ui-monospace,monospace}
+button{background:#0a7f5a;color:#fff;border:0;border-radius:8px;padding:12px 20px;font-size:1rem;font-weight:600;cursor:pointer}
+.ok{color:#0a7f5a;font-weight:700}.err{color:#b42318}small{color:#57606a}</style></head><body>
+<div class="card"><p class="ok">WORLDWIDE · NO ACCOUNT · NO KYC · NO BANK · 0% PLATFORM FEE</p>
+<h1>The AI Trading Research Toolkit 2026</h1>
+<p>Position size + expectancy calculator & trade journal (HTML), Python backtest harness with real public market data and fees/slippage, AI research methodology & prompt playbook, plus validated Bytex V2 JSON strategy starter pack.</p>
+<p><b>Price: 29 USDC on Base</b> — paid directly to the creator wallet.</p>
+<ol><li>Send exactly <b>15 USDC on Base (ERC-20, chain 8453)</b> to:<div class="addr">0x6951f5ffd55d7bCBb1b569977BbCfc33F48E1Fc6</div></li>
+<li>Click <b>Verify Payment &amp; Unlock</b>. Verification scans the public Base blockchain from your browser (read-only RPC); nothing is uploaded.</li></ol>
+<button id="verify">Verify Payment &amp; Unlock</button>
+<p id="status"></p>
+<div id="vault" style="display:none" class="card"><h2 class="ok">Payment verified — your vault is unlocked</h2><ul>
+<li><a href="calculator.html">calculator.html</a> — position size, R:R, expectancy, Kelly & trade journal</li>
+<li><a href="backtest.py">backtest.py</a> — public-data backtester with fees/slippage</li>
+<li><a href="METHODOLOGY.md">METHODOLOGY.md</a> — AI research methodology & validation checklist</li>
+<li><a href="bytex-starter-pack/README.md">bytex-starter-pack/</a> — validated V2 JSON strategy + TEMA tests</li>
+<li style="display:none"><a href="100-WAYS-2026.md">100-WAYS-2026.md</a> &amp; <a href="100-ways-2026.csv">100-ways-2026.csv</a> (100 methods)</li>
+<li><a href="PLAYBOOK.md">PLAYBOOK.md</a> — ranked wallet-only playbook</li>
+<li><a href="X402-QUICKSTART.md">X402-QUICKSTART.md</a> — USDC checkout setup</li>
+<li><a href="BYTEX-CASE-STUDY.md">BYTEX-CASE-STUDY.md</a> — real case study</li>
+<li><a href="bytex-starter-pack/README.md">bytex-starter-pack/</a> — validated strategy &amp; tests</li>
+</ul></div>
+<small>USDC on Base: <code>0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913</code> · Min 29.000000 USDC · Only Base mainnet payments are verifiable.</small>
+</div>
+<script>
+const WALLET="0x6951f5ffd55d7bCBb1b569977BbCfc33F48E1Fc6".toLowerCase(), USDC="0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913".toLowerCase(), MIN=29*1e6;
+const TOPIC="0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
+const PAD="0x000000000000000000000000"+WALLET.slice(2);
+const RPCS=["https://base-rpc.publicnode.com","https://1rpc.io/base","https://mainnet.base.org"];
+async function rpc(method,params){
+  for(const url of RPCS){
+    try{ const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params})});
+      const j=await r.json(); if(j.result!==undefined) return j.result; }catch(e){}
+  }
+  throw new Error("All public Base RPCs unavailable");
+}
+document.getElementById("verify").onclick=async()=>{
+  const st=document.getElementById("status"); st.className=""; st.textContent="Scanning Base chain...";
+  try{
+    const latest=parseInt(await rpc("eth_blockNumber",[]),16);
+    let hi=latest, lo=Math.max(0,latest-40000);
+    for(let i=0;i<12;i++){
+      const logs=await rpc("eth_getLogs",[{address:USDC,fromBlock:"0x"+lo.toString(16),toBlock:"0x"+hi.toString(16),topics:[TOPIC,null,PAD]}]);
+      const hit=(logs||[]).find(l=>parseInt(l.data,16)>=MIN);
+      if(hit){ st.className="ok"; st.textContent="Payment confirmed on Base (tx "+hit.transactionHash.slice(0,12)+"...). Unlocking vault.";
+        document.getElementById("vault").style.display="block"; return; }
+      if(lo===0) break;
+      hi=lo-1; lo=Math.max(0,hi-40000);
+    }
+    st.className="err"; st.textContent="No payment of >=15 USDC to "+WALLET.slice(0,10)+"... found yet. If you just sent it, wait ~10s and retry.";
+  }catch(e){ st.className="err"; st.textContent="Verification error: "+e.message; }
+};
+</script></body></html>

@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Position Size, Risk & Expectancy Calculator + Journal</title>
+<style>body{font-family:system-ui,sans-serif;max-width:900px;margin:30px auto;padding:0 18px;color:#141821;background:#f6f8fa;line-height:1.5}
+h1{font-size:1.7rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.card{background:#fff;border:1px solid #d8dee4;border-radius:10px;padding:16px}
+label{display:block;font-size:.85rem;color:#57606a;margin-bottom:4px}input,select{width:100%;box-sizing:border-box;padding:8px;border:1px solid #d0d7de;border-radius:6px;font-size:1rem}
+.out{font-size:1.25rem;font-weight:700;color:#0a7f5a}table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{border-bottom:1px solid #eaeef2;padding:8px;text-align:left}
+button{background:#0a7f5a;color:#fff;border:0;border-radius:6px;padding:9px 14px;font-weight:600;cursor:pointer}.danger{background:#b42318}.muted{color:#57606a;font-size:.85rem}</style></head><body>
+<h1>Position Size · Risk · Expectancy Calculator + Journal</h1>
+<p class="muted">Runs 100% locally in your browser. No account, no API keys, no server. Your journal stays in this browser (localStorage) and exports to CSV.</p>
+<div class="card"><h2>1. Position sizing</h2><div class="grid">
+<div><label>Account balance (USDT)</label><input id="bal" type="number" value="1000" step="any"></div>
+<div><label>Risk per trade (%)</label><input id="risk" type="number" value="1" step="any"></div>
+<div><label>Entry price</label><input id="entry" type="number" value="52000" step="any"></div>
+<div><label>Stop-loss price</label><input id="stop" type="number" value="51200" step="any"></div>
+<div><label>Take-profit price</label><input id="tp" type="number" value="53600" step="any"></div>
+<div><label>Instrument step size (BTC = 0.001, ETH = 0.01)</label><input id="step" type="number" value="0.001" step="any"></div>
+</div><p id="sizing" class="out"></p><p id="rr" class="muted"></p></div>
+<div class="card"><h2>2. Strategy expectancy & Kelly</h2><div class="grid">
+<div><label>Win rate (%)</label><input id="wr" type="number" value="45" step="any"></div>
+<div><label>Average win (R)</label><input id="aw" type="number" value="2" step="any"></div>
+<div><label>Average loss (R)</label><input id="al" type="number" value="1" step="any"></div>
+</div><p id="exp" class="out"></p><p id="kelly" class="muted"></p></div>
+<div class="card"><h2>3. Trade journal</h2><div class="grid">
+<div><label>Symbol</label><input id="j-sym" value="BTCUSDT"></div>
+<div><label>PnL (USDT)</label><input id="j-pnl" type="number" step="any" placeholder="e.g. 24.5"></div>
+<div><label>R multiple</label><input id="j-r" type="number" step="any" placeholder="e.g. 1.8"></div>
+<div><label>Notes / setup</label><input id="j-note" placeholder="EMA pullback"></div>
+</div><button id="add" style="margin-top:10px">Add trade</button> <button id="csv" class="danger">Export CSV</button> <button id="clear" class="danger">Clear</button>
+<p id="jstats"></p>
+<table><thead><tr><th>Date</th><th>Symbol</th><th>PnL</th><th>R</th><th>Notes</th></tr></thead><tbody id="jrows"></tbody></table></div>
+<script>
+const $=id=>document.getElementById(id), num=id=>parseFloat($(id).value)||0;
+function calc(){{
+ const bal=num('bal'),risk=num('risk'),entry=num('entry'),stop=num('stop'),tp=num('tp'),step=num('step');
+ const perRisk=bal*risk/100, stopDist=Math.abs(entry-stop), qty=stopDist>0?perRisk/stopDist:0;
+ const lots=step>0?Math.floor(qty/step)*step:qty; const notional=lots*entry;
+ const reward=Math.abs(tp-entry), rr=stopDist>0?reward/stopDist:0;
+ $('sizing').textContent=`Size: ${'$'}{lots.toFixed(6)}  |  Risk: ${'$'}{perRisk.toFixed(2)}  |  Notional: ${'$'}{notional.toFixed(2)}`;
+ $('rr').textContent=`Stop distance: ${'$'}{stopDist.toFixed(4)} (${'$'}{(stopDist/entry*100).toFixed(2)}%)  |  Reward: ${'$'}{reward.toFixed(4)}  |  Risk:Reward = 1:${'$'}{rr.toFixed(2)}`;
+ const p=num('wr')/100,aw=num('aw'),al=num('al'),E=p*aw-(1-p)*al;
+ const b=al+aw>0?p-(1-p)/ (aw/al || 1):0; const kelly=aw>0&&al>0?(p*aw-(1-p)*al)/aw:0;
+ $('exp').textContent=`Expectancy: ${'$'}{E.toFixed(3)} R per trade`;
+ $('kelly').textContent=`Win/RR breakeven: ${'$'}{(1/(1+aw/al)*100).toFixed(1)}%  |  Kelly fraction: ${'$'}{(kelly*100).toFixed(1)}% (use 1/4 Kelly in practice)`;
+}}
+['bal','risk','entry','stop','tp','step','wr','aw','al'].forEach(id=>$(id).addEventListener('input',calc));
+let trades=JSON.parse(localStorage.getItem('trades')||'[]');
+function render(){{
+ $('jrows').innerHTML=trades.map(t=>`<tr><td>${'$'}{t.date}</td><td>${'$'}{t.sym}</td><td>${'$'}{t.pnl}</td><td>${'$'}{t.r}</td><td>${'$'}{t.note}</td></tr>`).join('');
+ const total=trades.reduce((s,t)=>s+t.pnl,0), wr=trades.length?(trades.filter(t=>t.pnl>0).length/trades.length*100):0;
+ $('jstats').textContent=`${'$'}{trades.length} trades  |  Total PnL: ${'$'}{total.toFixed(2)} USDT  |  Win rate: ${'$'}{wr.toFixed(1)}%`;
+}}
+$('add').onclick=()=>{{trades.push({{date:new Date().toISOString().slice(0,10),sym:$('j-sym').value,pnl:num('j-pnl'),r:num('j-r'),note:$('j-note').value}});
+ localStorage.setItem('trades',JSON.stringify(trades)); $('j-pnl').value='';$('j-r').value='';render();}};
+$('clear').onclick=()=>{{trades=[];localStorage.removeItem('trades');render();}};
+$('csv').onclick=()=>{{const csv='date,symbol,pnl_usdt,r_multiple,note\n'+trades.map(t=>[t.date,t.sym,t.pnl,t.r,'"'+t.note.replace(/"/g,'""')+'"'].join(',')).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{{type:'text/csv'}}));a.download='trade-journal.csv';a.click();}};
+calc();render();
+</script></body></html>
