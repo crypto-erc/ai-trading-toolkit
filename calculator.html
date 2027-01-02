@@ -30,29 +30,29 @@ button{background:#0a7f5a;color:#fff;border:0;border-radius:6px;padding:9px 14px
 <table><thead><tr><th>Date</th><th>Symbol</th><th>PnL</th><th>R</th><th>Notes</th></tr></thead><tbody id="jrows"></tbody></table></div>
 <script>
 const $=id=>document.getElementById(id), num=id=>parseFloat($(id).value)||0;
-function calc(){{
+function calc(){
  const bal=num('bal'),risk=num('risk'),entry=num('entry'),stop=num('stop'),tp=num('tp'),step=num('step');
  const perRisk=bal*risk/100, stopDist=Math.abs(entry-stop), qty=stopDist>0?perRisk/stopDist:0;
  const lots=step>0?Math.floor(qty/step)*step:qty; const notional=lots*entry;
  const reward=Math.abs(tp-entry), rr=stopDist>0?reward/stopDist:0;
- $('sizing').textContent=`Size: ${'$'}{lots.toFixed(6)}  |  Risk: ${'$'}{perRisk.toFixed(2)}  |  Notional: ${'$'}{notional.toFixed(2)}`;
- $('rr').textContent=`Stop distance: ${'$'}{stopDist.toFixed(4)} (${'$'}{(stopDist/entry*100).toFixed(2)}%)  |  Reward: ${'$'}{reward.toFixed(4)}  |  Risk:Reward = 1:${'$'}{rr.toFixed(2)}`;
+ $('sizing').textContent=`Size: ${lots.toFixed(6)}  |  Risk: ${perRisk.toFixed(2)}  |  Notional: ${notional.toFixed(2)}`;
+ $('rr').textContent=`Stop distance: ${stopDist.toFixed(4)} (${(stopDist/entry*100).toFixed(2)}%)  |  Reward: ${reward.toFixed(4)}  |  Risk:Reward = 1:${rr.toFixed(2)}`;
  const p=num('wr')/100,aw=num('aw'),al=num('al'),E=p*aw-(1-p)*al;
- const b=al+aw>0?p-(1-p)/ (aw/al || 1):0; const kelly=aw>0&&al>0?(p*aw-(1-p)*al)/aw:0;
- $('exp').textContent=`Expectancy: ${'$'}{E.toFixed(3)} R per trade`;
- $('kelly').textContent=`Win/RR breakeven: ${'$'}{(1/(1+aw/al)*100).toFixed(1)}%  |  Kelly fraction: ${'$'}{(kelly*100).toFixed(1)}% (use 1/4 Kelly in practice)`;
-}}
+ const kelly=aw>0&&al>0?(p*aw-(1-p)*al)/aw:0;
+ $('exp').textContent=`Expectancy: ${E.toFixed(3)} R per trade`;
+ $('kelly').textContent=`Win/RR breakeven: ${(1/(1+aw/al)*100).toFixed(1)}%  |  Kelly fraction: ${(kelly*100).toFixed(1)}% (use 1/4 Kelly in practice)`;
+}
 ['bal','risk','entry','stop','tp','step','wr','aw','al'].forEach(id=>$(id).addEventListener('input',calc));
 let trades=JSON.parse(localStorage.getItem('trades')||'[]');
-function render(){{
- $('jrows').innerHTML=trades.map(t=>`<tr><td>${'$'}{t.date}</td><td>${'$'}{t.sym}</td><td>${'$'}{t.pnl}</td><td>${'$'}{t.r}</td><td>${'$'}{t.note}</td></tr>`).join('');
+function render(){
+ $('jrows').innerHTML=trades.map(t=>`<tr><td>${t.date}</td><td>${t.sym}</td><td>${t.pnl}</td><td>${t.r}</td><td>${t.note}</td></tr>`).join('');
  const total=trades.reduce((s,t)=>s+t.pnl,0), wr=trades.length?(trades.filter(t=>t.pnl>0).length/trades.length*100):0;
- $('jstats').textContent=`${'$'}{trades.length} trades  |  Total PnL: ${'$'}{total.toFixed(2)} USDT  |  Win rate: ${'$'}{wr.toFixed(1)}%`;
-}}
-$('add').onclick=()=>{{trades.push({{date:new Date().toISOString().slice(0,10),sym:$('j-sym').value,pnl:num('j-pnl'),r:num('j-r'),note:$('j-note').value}});
- localStorage.setItem('trades',JSON.stringify(trades)); $('j-pnl').value='';$('j-r').value='';render();}};
-$('clear').onclick=()=>{{trades=[];localStorage.removeItem('trades');render();}};
-$('csv').onclick=()=>{{const csv='date,symbol,pnl_usdt,r_multiple,note\n'+trades.map(t=>[t.date,t.sym,t.pnl,t.r,'"'+t.note.replace(/"/g,'""')+'"'].join(',')).join('\n');
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{{type:'text/csv'}}));a.download='trade-journal.csv';a.click();}};
+ $('jstats').textContent=`${trades.length} trades  |  Total PnL: ${total.toFixed(2)} USDT  |  Win rate: ${wr.toFixed(1)}%`;
+}
+$('add').onclick=()=>{trades.push({date:new Date().toISOString().slice(0,10),sym:$('j-sym').value,pnl:num('j-pnl'),r:num('j-r'),note:$('j-note').value});
+ localStorage.setItem('trades',JSON.stringify(trades)); $('j-pnl').value='';$('j-r').value='';render();};
+$('clear').onclick=()=>{trades=[];localStorage.removeItem('trades');render();};
+$('csv').onclick=()=>{const csv='date,symbol,pnl_usdt,r_multiple,note\n'+trades.map(t=>[t.date,t.sym,t.pnl,t.r,'"'+t.note.replace(/"/g,'""')+'"'].join(',')).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='trade-journal.csv';a.click();};
 calc();render();
 </script></body></html>
